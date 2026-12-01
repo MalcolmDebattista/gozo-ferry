@@ -15,7 +15,8 @@ GATE_SPLIT ?= holdout
 TRAIN_START ?=
 
 .PHONY: install lint test validate gate build publish up version ci train register champion ask profile kg-version \
-	kg-release kg-load kg-count kg-ask kg-clean kg-check
+	kg-release kg-load kg-count kg-ask kg-clean kg-check kg-validate \
+	kg-plan kg-accept kg-source kg-propose
 
 install:
 	python3 -m pip install -r requirements.txt
@@ -101,8 +102,31 @@ kg-clean:
 kg-check:
 	gozo-kg check
 
+# Session 8, Stage 18: every resource of the knowledge graph checked against kg/shapes.ttl. With BATCH=file, a batch
+# of cancellations from another operator is added in memory first. Neither kg/ nor the store changes.
+BATCH ?=
+kg-validate:
+	gozo-intake validate $(if $(BATCH),--batch $(BATCH))
+
+# Session 8, Stage 19: a batch registered in kg/operators.yaml, row by row (kg-plan), then accepted into
+# data/operator_reports.csv only if everything conforms (kg-accept; safe to run again). kg-source lists, from the
+# store, every cancellation another operator reported. After kg-accept: make kg-check, to rebuild the store.
+kg-plan:
+	gozo-intake plan --batch $(BATCH)
+
+kg-accept:
+	gozo-intake accept --batch $(BATCH)
+
+kg-source:
+	gozo-intake source
+
+# Asks the local language model (Ollama, the llm block of config/config.yaml) which vessel and reason each row means.
+# It only proposes, into incoming/*.proposed.csv, which git ignores; make ci never calls it.
+kg-propose:
+	gozo-intake propose --batch $(BATCH)
+
 version:
 	@echo $(VERSION)
 
 # The whole pipeline, in order. make stops at the first command that exits non-zero.
-ci: lint test validate gate kg-check build
+ci: lint test validate gate kg-check kg-validate build

@@ -13,7 +13,8 @@ crossing, with the date, the time, the vessel, the port of departure and the rea
 not change gozo_ferry.csv or the frozen holdout, which the model and the gate depend on.
 """
 import logging
-from dataclasses import dataclass
+import os
+from dataclasses import dataclass, field
 
 import pandas as pd
 import yaml
@@ -26,6 +27,12 @@ VESSELS_PATH = "kg/vessels.yaml"
 REASONS_PATH = "kg/reasons.yaml"
 SYNONYMS_PATH = "kg/synonyms.yaml"
 QUESTIONS_PATH = "kg/questions.yaml"
+OPERATORS_PATH = "kg/operators.yaml"   # Session 8, Stage 19: other operators and the batches they sent
+OPERATOR_MAP_PATH = "kg/operator_map.csv"  # each operator's vessel names, to ours, decided by a person
+
+# The columns of an accepted report from another operator, beside the five of the log.
+REPORT_COLUMNS = ["date", "time", "vessel", "departure", "reason", "operator", "batch", "received",
+                  "vessel_as_reported"]
 
 
 @dataclass
@@ -35,6 +42,8 @@ class Knowledge:
     vessels: dict
     reasons: dict
     synonyms: dict
+    operators: dict = field(default_factory=dict)
+    batches: dict = field(default_factory=dict)
 
 
 def _read_yaml(path):
@@ -47,6 +56,29 @@ def load_log(config):
     return pd.read_csv(config["operations_path"], dtype=str, keep_default_na=False, encoding="utf-8")
 
 
+def load_reports(config):
+    """The cancellations accepted from other operators (Stage 19), in the log's form with our vessel names, and where
+    each came from. Empty until a batch is accepted."""
+    path = config.get("operator_reports_path")
+    if not path or not os.path.exists(path):
+        return pd.DataFrame(columns=REPORT_COLUMNS, dtype=str)
+    return pd.read_csv(path, dtype=str, keep_default_na=False, encoding="utf-8")
+
+
+def load_cancellations(config):
+    """Every cancellation the operator knows of: its own log, then the accepted reports. Log rows have no operator."""
+    return pd.concat([load_log(config), load_reports(config)], ignore_index=True).fillna("")
+
+
+def load_operator_map(operator, path=OPERATOR_MAP_PATH):
+    """One operator's vessel names, to the vessel ids of our fleet."""
+    if not os.path.exists(path):
+        return {}
+    rows = pd.read_csv(path, dtype=str, keep_default_na=False, encoding="utf-8")
+    rows = rows[rows["operator"] == operator]
+    return dict(zip(rows["vessel_as_reported"], rows["vessel"]))
+
+
 def load_schema(path=SCHEMA_PATH):
     return _read_yaml(path)
 
@@ -56,10 +88,13 @@ def load_questions(path=QUESTIONS_PATH):
 
 
 def load_knowledge():
+    others = _read_yaml(OPERATORS_PATH) if os.path.exists(OPERATORS_PATH) else {}
     return Knowledge(ports={p["id"]: p for p in _read_yaml(PORTS_PATH)["ports"]},
                      vessels={v["id"]: v for v in _read_yaml(VESSELS_PATH)["vessels"]},
                      reasons={r["id"]: r for r in _read_yaml(REASONS_PATH)["reasons"]},
-                     synonyms=_read_yaml(SYNONYMS_PATH)["terms"])
+                     synonyms=_read_yaml(SYNONYMS_PATH)["terms"],
+                     operators={o["id"]: o for o in others.get("operators", [])},
+                     batches={b["id"]: b for b in others.get("batches", [])})
 
 
 def label_index(items):
@@ -135,13 +170,15 @@ def cancellations_for(concept_id, linked, kg):
 
 def instances(kg):
     """The instances of each class in the schema, by key (the log's cancellations are data, not knowledge)."""
-    return {"Port": set(kg.ports), "Vessel": set(kg.vessels), "Reason": set(kg.reasons), "Term": set(kg.synonyms)}
+    return {"Port": set(kg.ports), "Vessel": set(kg.vessels), "Reason": set(kg.reasons), "Term": set(kg.synonyms),
+            "Operator": set(kg.operators), "Batch": set(kg.batches)}
 
 
 def relationships(kg):
     """Every relationship the knowledge files state, as (name, from, to) triples of keys."""
     rels = [("BROADER", r, v["is_a"]) for r, v in kg.reasons.items() if v.get("is_a")]
     rels += [("MEANS", t, c) for t, c in kg.synonyms.items()]
+    rels += [("FROM_OPERATOR", b, v["operator"]) for b, v in kg.batches.items()]
     return rels
 
 

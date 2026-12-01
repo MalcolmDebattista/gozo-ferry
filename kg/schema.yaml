@@ -1,11 +1,11 @@
-# The schema of the ferry operator's knowledge layer (Session 7, Stage 16): Gozo ferry knowledge v1.0.
+# The schema of the ferry operator's knowledge layer (Session 7, Stage 16): Gozo ferry knowledge v1.1 (1.1: Session 8, Stage 19, other operators).
 # Written after the competency questions (kg/questions.yaml) and before the instance files, which must conform to
 # it; tests/test_knowledge.py checks every file against it. Owner: the operator's operations manager, who reviews
 # every change.
 #
 # min and max are cardinalities: how many of the relationship each instance of the first class must have.
 # max: null means no upper limit.
-version: "1.0"
+version: "1.1"
 owner: the operations manager
 
 classes:
@@ -15,6 +15,9 @@ classes:
   Term:         {key: text, file: kg/synonyms.yaml, description: a word staff use in a question}
   Cancellation: {key: [date, time, vessel], file: data/gozo_operations_2025.csv,
                  description: one scheduled crossing that did not sail}
+  # Session 8, Stage 19: cancellations reported by other operators, and where each came from.
+  Operator:     {key: id, file: kg/operators.yaml, description: another ferry operator that reports cancellations}
+  Batch:        {key: id, file: kg/operators.yaml, description: one file of cancellations an operator sent}
 
 properties:
   - {class: Port, name: name, type: string, required: true}
@@ -29,3 +32,7 @@ relationships:
   - {name: DEPARTS_FROM, from: Cancellation, to: [Port], min: 1, max: 1}
   - {name: ON_VESSEL, from: Cancellation, to: [Vessel], min: 1, max: 1}
   - {name: BECAUSE_OF, from: Cancellation, to: [Reason], min: 1, max: 1}
+  - {name: FROM_OPERATOR, from: Batch, to: [Operator], min: 1, max: 1}
+  # A cancellation from our own log has no operator and no batch; one accepted from another operator has one of each.
+  - {name: REPORTED_BY, from: Cancellation, to: [Operator], min: 0, max: 1}
+  - {name: IN_BATCH, from: Cancellation, to: [Batch], min: 0, max: 1}

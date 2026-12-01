@@ -245,3 +245,47 @@ make kg-ask           # the questions in SPARQL
 make kg-check         # what make ci runs: build from nothing, load again, same SHA-256, every answer right
 make kg-release       # tag kg-v<version> with the store's fingerprint (tests and kg-check first)
 ```
+
+## The shapes (Stage 18)
+
+`kg/schema.yaml` says which relationships each thing has and how many. It cannot say that a value must not be empty.
+`kg/shapes.ttl` (SHACL) says both: a cancellation has exactly one vessel of the fleet, one date, one departure port
+and one reason from the taxonomy, and a reason that another operator reports must not be empty. Vessels, ports and
+reasons each need a name. `make kg-validate` checks every resource against the shapes, and runs in `make ci` after
+`make kg-check`.
+
+A batch of cancellations from another operator is checked the same way, added in memory first; nothing in `kg/` or
+the store changes:
+
+```bash
+make kg-validate                                          # the operator's own knowledge: conforms
+make kg-validate BATCH=incoming/harbour-link-2025-12.csv  # the batch: names each faulty row and the condition
+```
+
+The shapes check the form of the data, not whether it is true: a well-formed row naming a real vessel of the fleet
+conforms even if the reporting operator never ran that vessel.
+
+## Accepting a batch from another operator (Stage 19)
+
+Harbour Link Ferries sends cancellations as CSV batches. Two files, each changed only through a reviewed pull
+request, decide what is accepted:
+
+- `kg/operators.yaml`: each operator, and each batch it sent, with its file and the date it was received;
+- `kg/operator_map.csv`: each operator's vessel names, to the vessels of our fleet (Harbour Link writes `M.V. Dwejra`).
+
+```bash
+make kg-plan   BATCH=incoming/harbour-link-2025-12-v2.csv  # row by row: vessel, reason, port, add or already known
+make kg-accept BATCH=incoming/harbour-link-2025-12-v2.csv  # writes data/operator_reports.csv; safe to run again
+make kg-check                                              # rebuilds the store: release 1.1, 767 triples
+make kg-source                                             # every cancellation another operator reported, and when
+```
+
+`kg-accept` checks the whole graph, with the batch in it, against the shapes, and writes nothing if anything fails.
+The first batch, `harbour-link-2025-12.csv`, was refused: one row had no reason. Harbour Link sent `-v2`, which was
+accepted. Each accepted cancellation records the operator, the batch, the date received and the vessel as they wrote
+it. The questions now count the log and the accepted reports: 82 cancellations, so the expected answers in
+`kg/questions.yaml` are 36, 64, MV Ramla and 5.
+
+`make kg-propose BATCH=...` asks a local language model (Ollama, the `llm` block of `config/config.yaml`) which
+vessel and reason each row means. It only proposes, into `incoming/*.proposed.csv`, which git ignores: a person
+writes the map, and `make ci` never calls the model.

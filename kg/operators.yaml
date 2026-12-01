@@ -1,0 +1,13 @@
+# Who else reports cancellations, and the batches they sent (Session 8, Stage 19). Fictitious, as is the log.
+# A batch is accepted only if it is listed here: the operator it came from and the date it was received are part of
+# the record of where each cancellation came from. Owner: the operations manager, who reviews every change.
+
+operators:
+  - {id: harbour-link, name: Harbour Link Ferries}
+
+batches:
+  # The first file: two faulty rows (a vessel spelt their way, an empty reason). Checked, sent back, not accepted.
+  - {id: harbour-link-2025-12, operator: harbour-link, received: "2026-01-02", file: incoming/harbour-link-2025-12.csv}
+  # The operator's corrected file: the empty reason filled in by the operator. Accepted.
+  - {id: harbour-link-2025-12-v2, operator: harbour-link, received: "2026-01-05",
+     file: incoming/harbour-link-2025-12-v2.csv}

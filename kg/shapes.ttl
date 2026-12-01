@@ -1,0 +1,139 @@
+# What valid knowledge looks like (Session 8, Stage 18), written as SHACL shapes.
+#
+# kg/schema.yaml says which relationships each class has and how many. It has no place for a condition on a value:
+# a reason that is empty, a date that is not a date. These shapes say both, and `make kg-validate` checks every
+# resource of each class against them, in a closed world: what is not stated is missing, and missing is a violation.
+#
+# The shapes check the FORM of the data. They cannot tell whether a well-formed row is TRUE: a cancellation that
+# names a real vessel of the fleet, which the reporting operator never ran, conforms.
+
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix gozo: <https://ari3217.example.org/gozo/> .
+
+# A cancellation: one scheduled crossing that did not sail. The exercise asks for one vessel, one date and one reason
+# that is not empty; the port is in kg/schema.yaml too (DEPARTS_FROM, exactly one).
+gozo:CancellationShape
+    a sh:NodeShape ;
+    sh:targetClass gozo:Cancellation ;
+    sh:property [
+        sh:path gozo:onVessel ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class gozo:Vessel ;
+        sh:message "A cancellation names exactly one vessel of the fleet." ;
+    ] ;
+    sh:property [
+        sh:path gozo:date ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:date ;
+        sh:message "A cancellation has exactly one date, written YYYY-MM-DD." ;
+    ] ;
+    sh:property [
+        sh:path gozo:becauseOf ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class gozo:Reason ;
+        sh:message "A cancellation has exactly one reason from the operator's taxonomy." ;
+    ] ;
+    # Only rows that arrive from another operator carry the reason as they reported it. When they do, it must say
+    # something: an empty reason is a fault to send back, not a reason.
+    sh:property [
+        sh:path gozo:reasonAsReported ;
+        sh:maxCount 1 ;
+        sh:minLength 1 ;
+        sh:message "The reason as reported is empty." ;
+    ] ;
+    sh:property [
+        sh:path gozo:departsFrom ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class gozo:Port ;
+        sh:message "A cancellation departs from exactly one port." ;
+    ] ;
+    # Stage 19: where a cancellation came from. The operator's own log rows have none of these; a row from another
+    # operator has one of each, and the batch must be one that operator sent.
+    sh:property [
+        sh:path gozo:reportedBy ;
+        sh:maxCount 1 ;
+        sh:class gozo:Operator ;
+        sh:message "A cancellation is reported by at most one registered operator." ;
+    ] ;
+    sh:property [
+        sh:path gozo:inBatch ;
+        sh:maxCount 1 ;
+        sh:class gozo:Batch ;
+        sh:message "A cancellation arrived in at most one registered batch." ;
+    ] ;
+    sh:property [
+        sh:path gozo:vesselAsReported ;
+        sh:maxCount 1 ;
+        sh:minLength 1 ;
+        sh:message "The vessel as reported is empty." ;
+    ] .
+
+# Stage 19: another operator, and a batch it sent. Every batch says who sent it and when it was received.
+gozo:OperatorShape
+    a sh:NodeShape ;
+    sh:targetClass gozo:Operator ;
+    sh:property [
+        sh:path skos:prefLabel ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:minLength 1 ;
+        sh:message "An operator has one name, at least one character long." ;
+    ] .
+
+gozo:BatchShape
+    a sh:NodeShape ;
+    sh:targetClass gozo:Batch ;
+    sh:property [
+        sh:path gozo:fromOperator ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class gozo:Operator ;
+        sh:message "A batch comes from exactly one registered operator." ;
+    ] ;
+    sh:property [
+        sh:path gozo:received ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:datatype xsd:date ;
+        sh:message "A batch has exactly one date received, written YYYY-MM-DD." ;
+    ] .
+
+gozo:VesselShape
+    a sh:NodeShape ;
+    sh:targetClass gozo:Vessel ;
+    sh:property [
+        sh:path skos:prefLabel ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:minLength 1 ;
+        sh:message "A vessel has one name, at least one character long." ;
+    ] .
+
+gozo:PortShape
+    a sh:NodeShape ;
+    sh:targetClass gozo:Port ;
+    sh:property [
+        sh:path skos:prefLabel ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:minLength 1 ;
+        sh:message "A port has one official name, at least one character long." ;
+    ] ;
+    sh:property [
+        sh:path gozo:island ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:message "A port is on exactly one island." ;
+    ] .
+
+gozo:ReasonShape
+    a sh:NodeShape ;
+    sh:targetClass gozo:Reason ;
+    sh:property [
+        sh:path skos:prefLabel ;
+        sh:minCount 1 ; sh:maxCount 1 ;
+        sh:minLength 1 ;
+        sh:message "A reason has one name, at least one character long." ;
+    ] ;
+    sh:property [
+        sh:path skos:broader ;
+        sh:maxCount 1 ;
+        sh:class gozo:Reason ;
+        sh:message "A reason is a kind of at most one broader reason." ;
+    ] .

@@ -1,5 +1,7 @@
 # The questions the operator's staff ask about cancellations (Session 7, Stage 16), with the answers worked out by
 # hand from data/gozo_operations_2025.csv (77 cancelled crossings in 2025). gozo-ask scores each route against them.
+# Since release 1.1 (Session 8, Stage 19) the graph also holds 5 cancellations accepted from Harbour Link Ferries
+# (data/operator_reports.csv, batch harbour-link-2025-12-v2), so 82 in all, and the answers count them too.
 #
 # terms     the words in the question that carry its meaning (kg/synonyms.yaml)
 # field     the log column the keyword route searches
@@ -13,6 +15,12 @@
 #              visibility: poor visibility 2 + fog 2                                                            =  4
 #                                                                                                         total = 61
 #   technical  bow thruster fault, steering alarm, engine fault: Ramla 5, Dwejra 3, Calypso 2                    = 10
+#
+# Release 1.1 adds the Harbour Link batch (by hand, from incoming/harbour-link-2025-12-v2.csv):
+#   mgarr      34 + 2 (03 Dec 06:15 Calypso, 17 Dec 09:45 Ramla)                                                = 36
+#   weather    61 + rough sea + gale warning + fog                                                              = 64
+#   technical  Ramla 5 + engine fault (17 Dec) = 6; still MV Ramla. "berth occupied" is operational, not technical
+#   visibility 4 + fog (22 Dec)                                                                                 =  5
 
 questions:
   - id: mgarr
@@ -20,14 +28,14 @@ questions:
     terms: [mġarr]
     field: departure
     kind: count
-    expected: 34
+    expected: 36
 
   - id: weather
     question: How many cancellations did the weather cause?
     terms: [weather]
     field: reason
     kind: count
-    expected: 61
+    expected: 64
 
   - id: technical
     question: Which vessel had the most technical cancellations?
@@ -43,4 +51,4 @@ questions:
     terms: [visibility]
     field: reason
     kind: count
-    expected: 4
+    expected: 5

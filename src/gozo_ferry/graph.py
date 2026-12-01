@@ -27,7 +27,7 @@ from rdflib import RDF, RDFS, XSD, Graph, Literal, Namespace
 from rdflib.namespace import OWL, SKOS
 
 from gozo_ferry.config import load_config
-from gozo_ferry.knowledge import link_log, load_knowledge, load_log, load_questions, load_schema
+from gozo_ferry.knowledge import link_log, load_cancellations, load_knowledge, load_questions, load_schema
 from gozo_ferry.logging_setup import setup_logging
 
 logger = logging.getLogger(__name__)
@@ -58,6 +58,14 @@ def reason_iri(reason_id):
 def cancellation_iri(row):
     """date / time without the colon / vessel id: 2025-01-05/0500/dwejra."""
     return GOZO[f"cancellation/{row['date']}/{row['time'].replace(':', '')}/{row['vessel']}"]
+
+
+def operator_iri(operator_id):
+    return GOZO[f"operator/{operator_id}"]
+
+
+def batch_iri(batch_id):
+    return GOZO[f"batch/{batch_id}"]
 
 
 def concept_iri(concept_id, kg):
@@ -120,6 +128,22 @@ def add_knowledge(g, kg, linked, version=None):
         g.add((node, GOZO.becauseOf, reason_iri(row["reason"])))
         # What staff wrote stays in the graph, beside what it was taken to mean.
         g.add((node, RDFS.comment, Literal(f"{row['departure_as_written']}; {row['reason_as_written']}")))
+        # Session 8, Stage 19: a cancellation from another operator says who reported it, in which batch, and the
+        # words they used, so that every answer that counts it can be traced back to them.
+        if row.get("operator"):
+            g.add((node, GOZO.reportedBy, operator_iri(row["operator"])))
+            g.add((node, GOZO.inBatch, batch_iri(row["batch"])))
+            g.add((node, GOZO.vesselAsReported, Literal(row["vessel_as_reported"])))
+            g.add((node, GOZO.reasonAsReported, Literal(row["reason_as_written"])))
+
+    for oid, o in kg.operators.items():
+        g.add((operator_iri(oid), RDF.type, GOZO.Operator))
+        g.add((operator_iri(oid), SKOS.prefLabel, Literal(o["name"])))
+    for bid, b in kg.batches.items():
+        g.add((batch_iri(bid), RDF.type, GOZO.Batch))
+        g.add((batch_iri(bid), GOZO.fromOperator, operator_iri(b["operator"])))
+        g.add((batch_iri(bid), GOZO.received, Literal(b["received"], datatype=XSD.date)))
+        g.add((batch_iri(bid), RDFS.comment, Literal(b["file"])))
     return g
 
 
@@ -142,7 +166,7 @@ def save_store(g, path=STORE_PATH):
 
 def inputs(config):
     kg = load_knowledge()
-    return kg, link_log(load_log(config), kg)
+    return kg, link_log(load_cancellations(config), kg)
 
 
 def load(config):

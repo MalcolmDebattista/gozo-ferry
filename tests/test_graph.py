@@ -34,7 +34,7 @@ def test_the_same_graph_always_gives_the_same_store(built, tmp_path):
 
 def test_every_cancellation_gets_its_own_iri(graph):
     from gozo_ferry.graph import GOZO
-    assert len(set(graph.subjects(predicate=None, object=GOZO.Cancellation))) == 77
+    assert len(set(graph.subjects(predicate=None, object=GOZO.Cancellation))) == 82  # 77 from the log, 5 accepted from Harbour Link (Stage 19)
 
 
 def test_every_spelling_of_mgarr_is_an_alternative_label_of_one_port(graph):

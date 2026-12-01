@@ -17,8 +17,8 @@ import sys
 from dotenv import load_dotenv
 
 from gozo_ferry.config import load_config
-from gozo_ferry.knowledge import (cancellations_for, concepts_for, link_log, load_knowledge, load_log,
-                                  load_questions)
+from gozo_ferry.knowledge import (cancellations_for, concepts_for, link_log, load_cancellations, load_knowledge,
+                                  load_log, load_questions)
 from gozo_ferry.logging_setup import setup_logging
 
 logger = logging.getLogger(__name__)
@@ -54,7 +54,7 @@ def answer_from(rows, question, kg):
 
 def questions(args, config):
     kg = load_knowledge()
-    linked = link_log(load_log(config), kg)
+    linked = link_log(load_cancellations(config), kg)
     routes = ["keyword", "knowledge"] if args.route == "both" else [args.route]
     wrong = 0
     print(f"{'question':<11} {'route':<10} {'answer':>10} {'expected':>10}  right")

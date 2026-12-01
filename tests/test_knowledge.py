@@ -6,7 +6,8 @@ import pytest
 
 from gozo_ferry.ask import answer_from, keyword_rows, knowledge_rows
 from gozo_ferry.config import load_config
-from gozo_ferry.knowledge import check_against_schema, label_index, link_log, load_knowledge, load_log, load_questions
+from gozo_ferry.knowledge import (check_against_schema, label_index, link_log, load_cancellations, load_knowledge,
+                                  load_log, load_questions)
 
 # The data the earlier sessions were built on must not change: the model, the gate and the monitoring depend on
 # it. The operations log is added beside it, and pinned too, because the expected answers were worked out from it.
@@ -24,7 +25,8 @@ def kg():
 
 @pytest.fixture(scope="module")
 def linked(kg):
-    return link_log(load_log(load_config()), kg)  # raises if a port, vessel or reason is written in an unknown way
+    """The log and the reports accepted from other operators (Stage 19), as the questions are answered."""
+    return link_log(load_cancellations(load_config()), kg)  # raises if a port, vessel or reason is unknown
 
 
 @pytest.mark.parametrize("path", sorted(DATA_SHA256))
@@ -39,7 +41,8 @@ def test_the_knowledge_files_conform_to_the_schema(kg):
 
 def test_every_row_of_the_log_links_to_a_port_vessel_and_reason(linked):
     assert linked[["port", "vessel", "reason"]].notna().all().all()
-    assert len(linked) == 77
+    assert len(linked) == 82
+    assert len(load_log(load_config())) == 77  # the operator's own log; 5 more were accepted from Harbour Link
 
 
 def test_the_cancellation_key_is_unique(linked):

@@ -8,3 +8,5 @@ __pycache__/
 .ruff_cache/
 .hypothesis/
 kg/build/
+# Session 8: what the language model proposed; a working file for the reviewer, never an input
+incoming/*.proposed.csv
