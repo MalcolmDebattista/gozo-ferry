@@ -1,0 +1,62 @@
+# Operational notes of a FICTIONAL ferry operator (Session 9, Practice Exercise). Written for this exercise only:
+# they are not real Gozo Channel policies and must never be published or read as ferry advice.
+# One short passage per note. `entities` are the reviewed links to the knowledge graph, as IRIs relative to
+# https://ari3217.example.org/gozo/. The passenger-information note is general, so it has no link.
+version: '1.0'
+documents:
+  - id: note-weather
+    title: Weather decisions
+    kind: note
+    entities: [reason/weather]
+    text: >-
+      The master decides on the morning of each crossing, after reading the marine forecast. A crossing that is
+      cancelled for the weather is recorded with the most specific cause the master can name.
+  - id: note-wind
+    title: Wind limits
+    kind: note
+    entities: [reason/wind]
+    text: >-
+      Strong winds across the harbour mouth make berthing unsafe. When the forecast gives a sustained north-westerly
+      above force 7, the first morning departures are held until the duty master reviews the readings.
+  - id: note-sea
+    title: Sea state at the harbour entrance
+    kind: note
+    entities: [reason/sea]
+    text: >-
+      Waves breaking across the entrance and a long swell make the approach dangerous for the larger vessels. The
+      master checks the wave height at first light before allowing a departure.
+  - id: note-visibility
+    title: Reduced visibility
+    kind: note
+    entities: [reason/visibility]
+    text: >-
+      When the master cannot see the far breakwater, the vessel stays alongside. Sailings resume once the
+      lookout confirms a clear view of the channel.
+  - id: note-technical
+    title: Technical faults
+    kind: note
+    entities: [reason/technical]
+    text: >-
+      A vessel with a fault on its propulsion, steering or thrusters does not sail until the chief engineer signs
+      the repair off. The next vessel in the rota takes its crossings where possible.
+  - id: note-operational
+    title: Operational disruptions
+    kind: note
+    entities: [reason/operational]
+    text: >-
+      A crossing may be cancelled when the berth is still occupied or a full crew cannot be mustered. These
+      cancellations are announced as soon as the shore office knows.
+  - id: note-ramla
+    title: MV Ramla thruster history
+    kind: note
+    entities: [vessel/ramla]
+    text: >-
+      MV Ramla has had repeated thruster and engine problems this winter. Her crossings are the first to be
+      moved to another vessel when the engineers report a defect.
+  - id: note-passengers
+    title: Passenger information
+    kind: note
+    entities: []
+    text: >-
+      Passengers can check the departure board at either terminal and the operator's announcements for news of a
+      cancelled crossing. Tickets remain valid for the next sailing.

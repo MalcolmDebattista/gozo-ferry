@@ -289,3 +289,37 @@ it. The questions now count the log and the accepted reports: 82 cancellations, 
 `make kg-propose BATCH=...` asks a local language model (Ollama, the `llm` block of `config/config.yaml`) which
 vessel and reason each row means. It only proposes, into `incoming/*.proposed.csv`, which git ignores: a person
 writes the map, and `make ci` never calls the model.
+
+## Retrieving the operator's notes (Stages 20 and 21)
+
+`retrieval/documents.yaml` holds eight short operational notes of a **fictional** operator, written for the
+Session 9 practice exercise. They are not real Gozo Channel policies: do not publish them or read them as ferry
+advice. Seven notes link to a reason or a vessel of the graph; the passenger-information note links to nothing.
+`retrieval/questions.yaml` holds six staff questions with the notes that answer each, written before the routes
+(another student still has to review these labels).
+
+```bash
+make retrieval-index                         # after kg-check and kg-validate: retrieval/build/index.json
+make retrieval-eval                          # every route on the six questions, k = 3
+make retrieve Q="What happens when there is a gale warning?" R=hybrid
+make retrieval-verify S=cancellation/2025-12-03/0700/dwejra P=becauseOf O=reason/weather
+```
+
+The index records knowledge release 1.1, the store's SHA-256 (`97b1a1d448ff33c9…`) and the notes' SHA-256
+(`a9b5dc74e69b53d0…`). A search rebuilds that record from the files first: change one note, or the store, and the
+search stops with "Stale index" until `make retrieval-index` is run again.
+
+Routes, and recall at 3 on the five answerable questions (the sixth has no evidence):
+
+| Route | What it does | Recall@3 | Nothing for the no-evidence question |
+|---|---|---|---|
+| vector | TF-IDF words and word pairs | 0.50 | no |
+| dense | LSA, 4 dimensions | 0.80 | no |
+| direct | notes linked to the entity named, no expansion | 0.20 | yes |
+| graph | the entity, then up `skos:broader` (reasons only) | 0.70 | yes |
+| hybrid | graph; vector only when the graph finds nothing | 0.90 | no |
+
+The graph route links a vessel or a reason (including `M.V. Ramla` and Harbour Link's `M.V. Dwejra`), follows
+`skos:broader` from a reason and nothing else, and returns each note with the path that reached it. Claims about a
+cancellation are either supported (stated, or a narrower recorded reason) or unknown; the checker never says
+"contradicted".

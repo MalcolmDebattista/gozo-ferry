@@ -1,0 +1,30 @@
+# Six staff questions with the notes that answer each, written BEFORE the retrieval routes (Practice Exercise,
+# item 2). Binary relevance, decided by the author of the notes, so not independent of them: keep it frozen when
+# comparing routes. Each `needs` says what the question tests.
+#
+# REVIEW: the exercise asks another student to review these labels. Reviewed by: PENDING (name, date, changes).
+questions:
+  - id: q01
+    query: What happens to the crossings when there is a gale warning?
+    relevant: [note-wind, note-weather]
+    needs: the weather hierarchy (gale warning is a kind of wind, wind a kind of weather)
+  - id: q02
+    query: Why do sailings stop in fog?
+    relevant: [note-visibility, note-weather]
+    needs: the weather hierarchy (fog is a kind of visibility)
+  - id: q03
+    query: What engine problems has the M.V. Ramla had?
+    relevant: [note-ramla, note-technical]
+    needs: a different spelling of a vessel (M.V. Ramla, not MV Ramla)
+  - id: q04
+    query: Where can passengers check for news of a cancelled crossing?
+    relevant: [note-passengers]
+    needs: text search only (the general note has no link to the graph)
+  - id: q05
+    query: Can I bring my dog on board?
+    relevant: []
+    needs: no evidence (no note answers it; the right result is nothing)
+  - id: q06
+    query: What does the master check when the sea is rough?
+    relevant: [note-sea, note-weather]
+    needs: the weather hierarchy (rough sea is a kind of sea state)

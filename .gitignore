@@ -10,3 +10,5 @@ __pycache__/
 kg/build/
 # Session 8: what the language model proposed; a working file for the reviewer, never an input
 incoming/*.proposed.csv
+# Session 9: the retrieval index is built from the notes and the store; never commit it
+retrieval/build/

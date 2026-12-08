@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gozo_ferry"
-version = "0.9.0"
+version = "0.11.0"
 description = "Predicts Gozo Channel ferry cancellations from daily wind speed"
 requires-python = ">=3.11"
 dependencies = [
@@ -40,6 +40,8 @@ gozo-registry = "gozo_ferry.registry:main"
 gozo-ask = "gozo_ferry.ask:main"
 gozo-kg = "gozo_ferry.graph:main"
 gozo-intake = "gozo_ferry.intake:main"
+gozo-retrieve = "gozo_ferry.retrieval:main"
+gozo-graph-retrieve = "gozo_ferry.graph_retrieval:main"
 
 [tool.ruff]
 line-length = 120

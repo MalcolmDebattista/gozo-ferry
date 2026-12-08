@@ -125,8 +125,31 @@ kg-source:
 kg-propose:
 	gozo-intake propose --batch $(BATCH)
 
+# Session 9, Stage 20: the operator's notes (retrieval/documents.yaml, fictional) indexed against the checked store.
+# The index records both fingerprints; a search on a stale index stops. Q is the question, R the route, K how many.
+# Stage 21: the graph routes (direct, graph, hybrid) beside the text ones; R=hybrid by default.
+.PHONY: retrieval-index retrieve retrieval-eval retrieval-verify
+Q ?= Why do sailings stop in fog?
+R ?= hybrid
+K ?= 3
+export Q R K
+retrieval-index: kg-check kg-validate
+	gozo-retrieve index
+retrieve:
+	gozo-graph-retrieve search --query "$$Q" --route "$$R" --k "$$K"
+retrieval-eval:
+	gozo-graph-retrieve eval --k "$$K"
+
+# A claim about one cancellation: supported, or unknown (never contradicted; see README).
+S ?= cancellation/2025-12-03/0700/dwejra
+P ?= becauseOf
+O ?= reason/weather
+export S P O
+retrieval-verify:
+	gozo-graph-retrieve verify --subject "$$S" --predicate "$$P" --object "$$O"
+
 version:
 	@echo $(VERSION)
 
 # The whole pipeline, in order. make stops at the first command that exits non-zero.
-ci: lint test validate gate kg-check kg-validate build
+ci: lint test validate gate kg-check kg-validate retrieval-index build
