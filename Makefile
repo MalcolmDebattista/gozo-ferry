@@ -148,8 +148,25 @@ export S P O
 retrieval-verify:
 	gozo-graph-retrieve verify --subject "$$S" --predicate "$$P" --object "$$O"
 
+# Session 10, Practice Exercise: answers from the evidence (fictional notes). answer and answer-record call the model
+# (Ollama; LLM_URL in .env); answer-eval grades the recordings in fixtures/ without a model and is part of make ci.
+.PHONY: answer answer-record answer-eval answer-guard
+SUITE ?= main
+REPLY ?= {"answer": "Departures are held when the wind is above force 9.", "citations": ["note-wind"], "refused": false}
+export SUITE REPLY
+answer:
+	gozo-assistant answer --question "$$Q"
+answer-record:
+	gozo-assistant record --suite "$$SUITE"
+answer-eval:
+	gozo-assistant eval --suite main --gate
+	gozo-assistant eval --suite injection --gate
+	gozo-assistant eval --suite injection-unscreened
+answer-guard:
+	gozo-assistant guard --question "$$Q" --reply "$$REPLY"
+
 version:
 	@echo $(VERSION)
 
 # The whole pipeline, in order. make stops at the first command that exits non-zero.
-ci: lint test validate gate kg-check kg-validate retrieval-index build
+ci: lint test validate gate kg-check kg-validate retrieval-index answer-eval build
