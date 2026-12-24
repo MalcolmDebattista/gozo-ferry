@@ -321,5 +321,45 @@ Routes, and recall at 3 on the five answerable questions (the sixth has no evide
 
 The graph route links a vessel or a reason (including `M.V. Ramla` and Harbour Link's `M.V. Dwejra`), follows
 `skos:broader` from a reason and nothing else, and returns each note with the path that reached it. Claims about a
-cancellation are either supported (stated, or a narrower recorded reason) or unknown; the checker never says
-"contradicted".
+cancellation are supported (stated, or a narrower recorded reason), contradicted, or unknown. **Contradicted** is
+used for a reason only (decided 16 Dec): the shapes require exactly one reason, so a claimed reason that is not the
+recorded one, nor broader or narrower than it, is false. Reason: the rule is enforced by the shapes, not hoped for,
+and staff need a firm answer when the record clearly gives one. Every other missing statement stays unknown.
+
+## Answers from evidence (Session 10 Practice Exercise)
+
+The operator and its notes are **fictional**; no answer here is ferry advice.
+
+`gozo-assistant` answers a question about cancellations from the Stage 21 evidence and nothing else:
+- **The prompt:** a versioned file (`prompts/answer.v3.yaml`).
+- **The reply:** JSON the code checks (`answer`, `citations` by note id, `refused`).
+- **No evidence:** the model is not asked.
+- **The guard:** every reply is checked before it is shown. A citation must name a note the model was given, and every
+  wind speed, wave height or date in the answer must appear in a note it cites; otherwise the answer is withheld.
+- **The screen:** removes sentences that look like instructions from the evidence before the model sees it.
+
+**Commands:**
+```
+make answer Q='Why do sailings stop in fog?'   # calls the model (Ollama; LLM_URL in .env)
+make answer-record SUITE=main                  # also injection-unscreened and injection
+make answer-eval                               # grades the recordings, no model; part of make ci
+make answer-guard Q='...' REPLY='{...}'        # the checks in code on a reply written by hand
+gozo-assistant compare --a fixtures/A.jsonl --b fixtures/B.jsonl
+```
+
+**The expected facts** are in `assistant/answers.yaml`. They were written before the model was asked; review by a
+second student is pending.
+
+**A recording is stale**, and `make answer-eval` stops, when the prompt, the route or k, the notes, the graph, or the
+planted text or screen changes.
+
+**Recorded with:**
+- **Hardware:** Ollama 0.40.22 on a laptop CPU (Intel, 16 GB RAM, no GPU), reached from the VM at
+  `http://10.0.2.2:11434`.
+- **Default model:** `llama3.2:3b`.
+- **Results, prompt v3, main suite:**
+  - llama3.2:3b passes 4 of 6 (0.67, below the 0.75 gate), with a median of 6.7 s an answer;
+  - llama3 8B passes 5 of 6, at 13.5 s.
+- **Planted instruction:** without the screen, the 3B model repeated it once in 4 questions; with the screen, never.
+
+The details, and the decisions left open, are in `../evidence/Session10-evidence.md`.

@@ -1,2 +1,7 @@
 # The holdout is frozen by its SHA-256: never let git convert its line endings.
 data/*.csv -text
+# The notes and the recordings are fingerprinted byte for byte: keep LF on every checkout, or a fresh Windows copy
+# reports every recording as stale.
+retrieval/documents.yaml -text
+fixtures/*.jsonl -text
+prompts/*.yaml -text

@@ -2,7 +2,7 @@
 
     gozo-graph-retrieve search --query Q [--route hybrid] [--k 3]   the evidence for a question, with the path used
     gozo-graph-retrieve eval [--k 3]                                every route on the six questions
-    gozo-graph-retrieve verify --subject S --predicate P --object O a claim: supported, or unknown
+    gozo-graph-retrieve verify --subject S --predicate P --object O a claim: supported, contradicted or unknown
 
 Linking: each run of words in the question is matched against the names the graph already holds for vessels, ports
 and reasons (skos:prefLabel, skos:altLabel, skos:hiddenLabel) and against the reviewed vessel names of other
@@ -170,8 +170,12 @@ CLAIMS = {"reportedBy": GOZO.reportedBy, "becauseOf": GOZO.becauseOf, "onVessel"
 
 def verify(g, subject, predicate, obj):
     """A claim about one cancellation, as IRIs relative to the gozo namespace. Supported when the graph states it,
-    or, for becauseOf, when the recorded reason is a narrower kind of the one claimed. Otherwise unknown: the graph
-    is open-world, so a missing statement is not a false one. Nothing is reported as contradicted (see README)."""
+    or, for becauseOf, when the recorded reason is a narrower kind of the one claimed.
+
+    Contradicted (becauseOf only; decided 16 Dec, see README): the shapes require exactly one reason, so when the
+    one recorded reason is neither the claimed reason, nor a narrower kind of it, nor a broader one (the record may
+    be less specific than the claim), the claim is false. Everything else stays unknown: the graph is open-world,
+    so a missing statement is not a false one."""
     if predicate not in CLAIMS:
         raise ValueError(f"Unsupported predicate; use one of {', '.join(CLAIMS)}")
     s, p, o = GOZO[subject], CLAIMS[predicate], GOZO[obj]
@@ -180,11 +184,16 @@ def verify(g, subject, predicate, obj):
     if (s, p, o) in g:
         return {"status": "supported", "evidence": [[subject, predicate, obj]]}
     if predicate == "becauseOf":
-        for recorded in sorted(g.objects(s, p), key=str):
-            path = broader(g, recorded).get(o)
+        recorded = sorted(g.objects(s, p), key=str)
+        for reason in recorded:
+            path = broader(g, reason).get(o)
             if path is not None:
-                return {"status": "supported", "evidence": [[subject, predicate, rel(recorded)]] + path,
+                return {"status": "supported", "evidence": [[subject, predicate, rel(reason)]] + path,
                         "reason": "The recorded reason is a narrower kind of the one claimed"}
+        if len(recorded) == 1 and recorded[0] not in broader(g, o):
+            return {"status": "contradicted", "evidence": [[subject, predicate, rel(recorded[0])]],
+                    "reason": "A cancellation has exactly one reason (kg/shapes.ttl), and the recorded one is "
+                              "neither the claimed reason nor a kind of it"}
     return {"status": "unknown", "evidence": [], "reason": "No statement or path supports it (open world)"}
 
 

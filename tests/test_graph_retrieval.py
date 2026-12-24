@@ -77,7 +77,22 @@ def test_a_claim_of_a_broader_weather_reason_is_supported_with_its_path(index):
     result = gr.verify(index.g, HARBOUR_LINK_DWEJRA, "becauseOf", "reason/weather")
     assert result["status"] == "supported"
     assert result["evidence"][0] == [HARBOUR_LINK_DWEJRA, "becauseOf", "reason/gale-warning"]
-    assert gr.verify(index.g, HARBOUR_LINK_DWEJRA, "becauseOf", "reason/sea")["status"] == "unknown"
+
+
+def test_a_claim_of_another_reason_is_contradicted_by_the_one_recorded(index):
+    # Decided 16 Dec: the shapes allow exactly one reason, and gale warning is not a kind of sea.
+    result = gr.verify(index.g, HARBOUR_LINK_DWEJRA, "becauseOf", "reason/sea")
+    assert result["status"] == "contradicted"
+    assert result["evidence"] == [[HARBOUR_LINK_DWEJRA, "becauseOf", "reason/gale-warning"]]
+
+
+def test_a_claim_narrower_than_the_record_stays_unknown(index):
+    # No record in the data has a broad reason, so one is made in a copy: "weather" may have been recorded for wind.
+    g = Graph() + index.g
+    s, p = gr.GOZO[HARBOUR_LINK_DWEJRA], gr.CLAIMS["becauseOf"]
+    g.set((s, p, gr.GOZO["reason/weather"]))
+    assert gr.verify(g, HARBOUR_LINK_DWEJRA, "becauseOf", "reason/wind")["status"] == "unknown"
+    assert gr.verify(g, HARBOUR_LINK_DWEJRA, "becauseOf", "reason/engine-fault")["status"] == "contradicted"
 
 
 def test_an_unsupported_predicate_is_refused(index):
